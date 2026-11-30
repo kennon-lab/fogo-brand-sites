@@ -17,3 +17,4 @@ scripts/mirror-manifest.*
 .DS_Store
 Thumbs.db
 *.log
+email/tape-king/claim-drip/.preview/

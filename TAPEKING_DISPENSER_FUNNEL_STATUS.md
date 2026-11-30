@@ -6,6 +6,9 @@ tracks what is built, what is live, and what has to happen before rolls with the
 Updated 2026-10-23 · **Phase 1 (Capture) live.** Database, Edge Functions (with Turnstile) and the
 `/claim/`, `/r/`, `/free/` pages are in production; the real-phone acceptance test is next.
 
+Updated 2026-11-30 · **Phase 3 (drip) drafted, nothing applied or deployed.** See "Phase 3 — drip
+(draft)" below. Live data is still the Oct 26 test claim only; `drip_enabled` is false.
+
 ## Phase 1 — what exists
 
 | Piece | Where | State |
@@ -134,6 +137,36 @@ but not that a real token is single-use. Test rows still in the tables (step 6).
   adding with the Phase 3 per-email tags.
 - **QR URLs stay lowercase** (`https://tapeking.com/r/sc`, byte mode, version 3, 29×29). Uppercase
   would allow the smaller alphanumeric mode, but the `/r/` path is case-sensitive on Vercel.
+
+## Phase 3 — drip (draft)
+
+Built on branch `claude/tk-drip-phase3`, not applied, not deployed:
+
+- `sql/tk_drip_phase3.sql`: `sending` status + lock, webhook dedupe, config keys `drip_sender`,
+  `drip_test_recipients`, `drip_max_overdue`, `drip_batch`, and the three RPCs (rails listed in
+  the file header). `sql/tk_drip_cron.sql`: the 15-minute schedule, applied last.
+- `supabase/functions/tk-drip`, `supabase/functions/tk-postmark-webhook`,
+  `_shared/tk-drip-model.ts`; tests in `supabase/functions/tests/tk-drip.test.ts`.
+- 10 templates in `email/tape-king/claim-drip/` + `scripts/tk-email-templates.mjs`.
+- `scripts/attribution-tags.mjs --channel=tk_drip` for drip-specific Amazon Attribution tags
+  (Email publisher, ad group `drip`). Until those exist the drip uses the site's tags.
+- 3" refills (was an open question): 3" Standard Clear B071P27YFX (6) and B074TYN7MD (24) are
+  live, so a 3" gun's refill buttons point there.
+
+Go-live order once the decisions below are made:
+1. Postmark: tapeking.com domain (DKIM + Return-Path) and a sender signature on the tapeking
+   server; a broadcast stream; webhook to `tk-postmark-webhook` with Basic auth, events Delivery,
+   Bounce, SpamComplaint, Click, SubscriptionChange.
+2. Apply `tk_drip_phase3`; set `drip_sender`; deploy both functions with their secrets; Vault
+   secret `tk_drip_secret`; `node scripts/tk-email-templates.mjs --push`.
+3. Test mode: put your own addresses in `drip_test_recipients`, claim with one of them, call
+   tk-drip with `{"dry_run":true}` then `{"ignore_window":true}`; check each email, a bounce
+   and an unsubscribe.
+4. Clear the Oct 26 test data, empty `drip_test_recipients`, apply the cron, flip `drip_enabled`.
+
+Decisions only Kennon can make: From / Reply-To (and Tape King `contact_email`), whether A5 goes
+out under his name, the go-live date, and whether to retire `bronze.email_*` and the two older
+drip branches.
 
 ## Notes for later phases
 

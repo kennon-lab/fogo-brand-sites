@@ -296,6 +296,22 @@ off-Amazon prices/codes, Amazon order issues stay on Amazon.
 - The sandbox network blocks `*.supabase.co`; test the page locally against a mock that runs the
   real handlers on PGlite (pattern in the status doc), and smoke-test deployed functions from the
   database with `net.http_get` / `net.http_post`.
+- Phase 3 drip (draft until applied and deployed): `sql/tk_drip_phase3.sql` (migration
+  `tk_drip_phase3`) adds `public.tk_drip_due|tk_drip_mark|tk_postmark_event(p jsonb)` — every
+  sending rail lives in SQL: off unless `drip_enabled` or `drip_test_recipients` (test mode sends
+  ONLY to those addresses), no `drip_sender.from` = no sends, weekday window (`send_window`, ISO
+  weekdays 1–7), rows more than `drip_max_overdue` past due are skipped never sent, one email per
+  claimant per 20 h, a row stuck `sending` 15 min is failed never retried. `tk-drip` (pg_cron every
+  15 min, `sql/tk_drip_cron.sql`, header secret from Vault `tk_drip_secret` = function secret
+  `TK_DRIP_SECRET`; plus `POSTMARK_SERVER_TOKEN`) sends through Postmark's broadcast stream with
+  `TemplateAlias` = the step's `postmark_template_alias` and `Tag` = its `attribution_tag`.
+  `tk-postmark-webhook` (Basic auth `POSTMARK_WEBHOOK_USER|PASS`) forwards every event to
+  `tk_postmark_event`: unsubscribe / hard bounce / complaint suppress the claim, a Flow D click
+  ends the reorder loop. Which listing each button opens: `_shared/tk-drip-model.ts` (refills
+  follow the claim's dispenser width; Attribution `tk_drip` tag → `brand_site` tag → plain /dp/).
+  Copy: `email/tape-king/claim-drip/*.md` → `node scripts/tk-email-templates.mjs [--preview|--push]`
+  (checks fields and bans prices, review language, codes). SQL behaviour test:
+  `sql/tests/tk_drip_phase3.test.mjs` (PGlite, header says how).
 
 ## Per-brand rollout (scope §6, ~30–45 min once template is stable)
 

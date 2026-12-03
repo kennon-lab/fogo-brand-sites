@@ -13,3 +13,13 @@ verify_jwt = false
 
 [functions.tk-scan]
 verify_jwt = false
+
+# Phase 3 drip (draft, not deployed). tk-drip is called only by pg_cron and checks its
+# own x-tk-drip-secret header; tk-postmark-webhook checks Postmark's Basic auth.
+#   supabase functions deploy tk-drip --project-ref avlhnogtosjxdyibjipz
+#   supabase functions deploy tk-postmark-webhook --project-ref avlhnogtosjxdyibjipz
+[functions.tk-drip]
+verify_jwt = false
+
+[functions.tk-postmark-webhook]
+verify_jwt = false

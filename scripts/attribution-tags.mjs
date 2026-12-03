@@ -3,7 +3,7 @@
 // bronze.attribution_links, one row per (brand, asin, channel).
 //
 // Usage:
-//   node scripts/attribution-tags.mjs --brand=<slug>|all --channel=brand_site|brand_site_blog|google_ads
+//   node scripts/attribution-tags.mjs --brand=<slug>|all --channel=brand_site|brand_site_blog|google_ads|tk_drip
 //                                      [--dry-run] [--probe] [--force]
 //                                      [--advertiser=<id>] [--publisher=<id>]
 //   npm run attribution-tags -- --brand=otis-classic --channel=brand_site --dry-run
@@ -29,6 +29,8 @@
 //               site fills client-side on paid landings (Base.astro), so the
 //               Attribution report splits by Google campaign / ad group /
 //               creative with no per-post tag sprawl.
+//   tk_drip     Tape King claim drip emails (Phase 3). Same as brand_site under an
+//               Email publisher, ad group `drip`; tk-drip prefers these links.
 //
 // Naming convention (the one key every report joins on):
 //   campaign   fbs-{brand-slug}-{channel with - for _}   e.g. fbs-otis-classic-brand-site
@@ -76,8 +78,8 @@ if (!brandArg) {
   console.error('Pass --brand=<slug> or --brand=all.');
   process.exit(1);
 }
-if (!['brand_site', 'brand_site_blog', 'google_ads'].includes(channel)) {
-  console.error(`Unknown --channel=${channel} (brand_site | brand_site_blog | google_ads).`);
+if (!['brand_site', 'brand_site_blog', 'google_ads', 'tk_drip'].includes(channel)) {
+  console.error(`Unknown --channel=${channel} (brand_site | brand_site_blog | google_ads | tk_drip).`);
   process.exit(1);
 }
 
@@ -203,10 +205,12 @@ const pickByName = (items, re, label, override) => {
 };
 
 const CAMPAIGN_ID = (slug) => `fbs-${slug}-${channel.replace(/_/g, '-')}`;
-const AD_GROUP_ID = channel === 'brand_site_blog' ? 'blog' : 'site';
+const AD_GROUP_ID = channel === 'brand_site_blog' ? 'blog' : channel === 'tk_drip' ? 'drip' : 'site';
 // Organic publishers as the Attribution API names them (no "Website" option
 // exists): product/catalog CTAs report under Display, blog CTAs under Blogpost.
-const ORGANIC_PUBLISHER = channel === 'brand_site_blog' ? /^blogpost/i : /^display/i;
+// The Tape King claim drip (tk_drip) reports under an Email publisher; run --probe first
+// and pass --publisher=<id> if the name doesn't start with "Email".
+const ORGANIC_PUBLISHER = channel === 'brand_site_blog' ? /^blogpost/i : channel === 'tk_drip' ? /^email/i : /^display/i;
 
 // ---- Main -------------------------------------------------------------------
 const brandRows = await rest(

@@ -6,6 +6,8 @@ tracks what is built, what is live, and what has to happen before rolls with the
 Updated 2026-10-23 · **Phase 1 (Capture) live.** Database, Edge Functions (with Turnstile) and the
 `/claim/`, `/r/`, `/free/` pages are in production; the real-phone acceptance test is next.
 
+Updated 2026-12-03 · Phase 0 decisions recorded (sender, fallback gun, caps); see "Phase 3".
+
 Updated 2026-11-30 · **Phase 3 (drip) drafted, nothing applied or deployed.** See "Phase 3 — drip
 (draft)" below. Live data is still the Oct 26 test claim only; `drip_enabled` is false.
 
@@ -164,9 +166,38 @@ Go-live order once the decisions below are made:
    and an unsubscribe.
 4. Clear the Oct 26 test data, empty `drip_test_recipients`, apply the cron, flip `drip_enabled`.
 
-Decisions only Kennon can make: From / Reply-To (and Tape King `contact_email`), whether A5 goes
-out under his name, the go-live date, and whether to retire `bronze.email_*` and the two older
-drip branches.
+Decided 2026-12-03 (Kennon):
+- **From / Reply-To:** `Tape King <support@tapeking.com>` / `support@tapeking.com` (seeded in
+  `drip_sender` by `tk_drip_phase3.sql`). Postmark needs a sender signature for that address.
+- **A5** (Flow A, day 18, segment `biz_high` = claimants who said 21+ rolls a month on the claim
+  form) stays signed by Kennon; its last line now says "Our team reads every reply", since
+  replies go to support@.
+- **Fallback gun:** the 2" single gun `TK-2IN-DISP-1PK` (B0H4HTYHR2, 1 bonus roll, Finale cost
+  $3.22) replaced the `GUN-2IN-TBD` placeholder in `fallback_dispenser_sku`, `dispensers` and
+  `dispenser_floor` (live config, 2026-12-03).
+- **Caps:** `monthly_cap` 100 (live, 2026-12-03; was the 500 placeholder). Cost cap $15 per claim,
+  gun + postage (estimate ~$12: $3.83 3" gun + ~$7–9 postage, to be confirmed by ShipStation).
+
+Still open: the go-live date, Tape King `contact_email`, where Chicago's dispenser stock is
+(Finale lists dispenser stock only at Amazon FBA/AWD on Dec 3), and whether to retire
+`bronze.email_*` and the two older drip branches.
+
+### Turnstile replay check (Phase 1 step 5) — prep
+
+The last open Phase 1 check. Desktop browser, about 5 minutes; it leaves one test claim behind.
+
+1. Open https://www.tapeking.com/claim/ in Chrome. Use an email that has never claimed, e.g.
+   `kennon+replay1@fogobrands.com` (an already-claimed email answers `already_claimed` and the test
+   proves nothing). Rate limit: 3 step-1 submits per hour per IP.
+2. Open DevTools → Network, filter `tk-claim`. Fill step 1 and submit; the POST must answer
+   `{"ok":true,…}`.
+3. Right-click that POST → Copy → Copy as fetch. In the Console, paste it, add
+   `.then(r => r.json()).then(console.log)` and run it.
+4. Pass = `{ok: false, error: "turnstile"}`. Anything else (`ok: true`, `already_claimed`): stop
+   and report it, the token was accepted twice.
+5. Then clean up every test claim (the two from Oct 26 —
+   `51e80727-4583-42d7-b21a-16c9dd240326`, `9ae04e3c-2085-4ccc-92bf-891908628f1e` — plus the
+   replay one), children first, per step 6 above. Before launch only.
 
 ## Notes for later phases
 

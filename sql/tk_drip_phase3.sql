@@ -39,7 +39,7 @@ alter table marketing.tk_email_events add column payload_md5 text;
 create unique index tk_email_events_payload_uq on marketing.tk_email_events (payload_md5);
 
 insert into marketing.program_config (key, value, note) values
-  ('drip_sender', '{"from": null, "reply_to": null}',
+  ('drip_sender', '{"from": "Tape King <support@tapeking.com>", "reply_to": "support@tapeking.com"}',
    'From / Reply-To for the drip (Postmark sender signature on the verified tapeking.com domain). from null = tk-drip sends nothing.'),
   ('drip_test_recipients', '[]',
    'Non-empty = test mode: ONLY these addresses get drip mail, whatever drip_enabled says. Use for the Phase 3 acceptance test.'),

@@ -10,7 +10,7 @@ At that volume, two things usually help: buying by the case through Amazon Busin
 
 [[See the {{refill_case_label}} on Amazon]]({{refill_case_url}})
 
-If something about our tape isn't working for your setup, or you need a size we don't list, just reply to this email. It comes to me.
+If something about our tape isn't working for your setup, or you need a size we don't list, just reply to this email. Our team reads every reply.
 
 Kennon
 Tape King

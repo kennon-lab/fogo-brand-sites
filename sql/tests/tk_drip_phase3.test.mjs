@@ -32,8 +32,9 @@ const cfg = (k, v) => q(`update marketing.program_config set value = '${v}' wher
 
 ok((await due()).state === 'disabled', 'off by default');
 await cfg('drip_enabled', 'true');
+await cfg('drip_sender', '{"from":null,"reply_to":null}'); // seed now carries support@; clear it to test the rail
 ok((await due()).state === 'no_sender', 'no sender = no sends');
-await cfg('drip_sender', '{"from":"Tape King <hello@tapeking.com>","reply_to":null}');
+await cfg('drip_sender', '{"from":"Tape King <support@tapeking.com>","reply_to":"support@tapeking.com"}');
 await cfg('drip_enabled', 'false');
 await cfg('drip_test_recipients', '["test@fogobrands.com"]');
 
@@ -47,7 +48,7 @@ await q(`update marketing.tk_email_sends set scheduled_for = now() - interval '1
 let r = await due({ ignore_window: true, dry_run: true });
 ok(r.state === 'ok' && r.test_mode && r.sends.length === 1 && r.sends[0].email === 'test@fogobrands.com', 'test mode sends only to test recipients');
 ok((await one(`select count(*)::int n from marketing.tk_email_sends where status <> 'scheduled'`)).n === 0, 'dry run changes nothing');
-r = await due({ ignore_window: false });
+r = await due({ ignore_window: false, dry_run: true }); // dry: inside the window this would otherwise lock A1
 ok(r.state === 'ok' || r.state === 'outside_window', 'window honoured without ignore_window (state ' + r.state + ')');
 r = await due({ ignore_window: true });
 ok(r.sends.length === 1 && r.sends[0].step_key === 'A1_all', 'picks the earliest due step');
